@@ -111,8 +111,7 @@ footer{text-align:center;font-size:11.5px;color:var(--mut);padding:4px 20px 20px
 <div class="dl"><div class="t"><b>New registrations</b><span>Walk-ins with full details</span></div><button class="btn small" data-dl="new">Download</button></div>
 <div class="dl"><div class="t"><b>All records</b><span>Every registered person and walk-in, with status</span></div><button class="btn small" data-dl="all">Download</button></div>
 </div>
-<div class="card"><h2>This phone</h2><p class="h">Desk: <b id="deskn"></b></p>
-<button class="btn alt" id="chg">Change desk name or PIN</button>
+<div class="card"><h2>This phone</h2><p class="h">Desk: <b id="deskn"></b> · set on first use</p>
 <button class="btn alt" id="sync">Sync now</button></div>
 <footer>Watoto Church Marketplace Ministry · Jinja · Equip · Influence · Transform</footer>
 </section>
@@ -282,10 +281,9 @@ document.querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>{const V=view(),
  if(k=="all"){const r=[["Serial","Name on tag","Full name","Sphere","Tag colour","Type","Status","Checked in at","Desk","Phone","Email","Age group","Profession"]];
   V.ppl.slice().sort((a,b)=>(a.n||1e9)-(b.n||1e9)).forEach(p=>{const c=p.n!=null&&V.ins.get(p.n);r.push([p.n?ser(p.n):"",p.name,p.walk?p.name:p.full,p.sphere,(SP[p.sphere]||[])[2],p.walk?"Walk-in":"Registered",c?"Attended":"Not yet",c?fmt(c.at):"",c?c.desk:"",p.w?p.w.phone:"",p.w?p.w.email:"",p.w?p.w.age:"",p.w?p.w.prof:""])});dl("MCF_All_Records_"+d+".csv",r)}});
 $("sync").onclick=()=>{fails=0;sync();toast("Syncing…")};
-$("chg").onclick=()=>showSetup("");
 
 /* ---------- setup ---------- */
-function showSetup(msg){$("setup").classList.add("on");$("apiwrap").style.display=API_URL?"none":"block";$("sa").value=CFG.api||"";$("sd").value=CFG.desk||"";$("spin").value="";$("serr").textContent=msg||""}
+function showSetup(msg){$("setup").classList.add("on");$("apiwrap").style.display=API_URL?"none":"block";$("sa").value=CFG.api||"";$("sd").value=CFG.desk||"";$("sd").readOnly=!!CFG.desk;$("spin").value="";$("serr").textContent=msg||""}
 $("sf").addEventListener("submit",async e=>{e.preventDefault();
  const api=(API_URL||$("sa").value.trim()),desk=$("sd").value.trim(),pin=$("spin").value.trim();
  if(!API_URL&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(api)){$("serr").textContent="Paste the Google script link (starts with https://script.google.com/).";return}
