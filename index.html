@@ -179,12 +179,13 @@ async function sync(){
   if(busy||!CFG.api||!CFG.pin)return; busy=true;setPill();
   const ops=OUT.slice(0,25);
   try{
-    const j=await call({pin:CFG.pin,full:!SRV.reg.length||!SRV.full,ops});
+    const needFull=!SRV.reg.length||!SRV.full||!SRV.regAt||Date.now()-SRV.regAt>120000;
+    const j=await call({pin:CFG.pin,full:needFull,ops});
     if(!j.ok){ if(j.error=="pin"){showSetup("The team PIN is wrong – please check with your team lead.");} else {throw new Error(j.error)} }
     else{
       for(const k in (j.results||{})){const v=j.results[k];if(typeof v=="number")DONE[k]=v}
       const sent=new Set(ops.map(o=>o.id));OUT=OUT.filter(o=>!sent.has(o.id));
-      SRV={reg:j.reg||SRV.reg,ins:j.ins,walk:j.walk,now:j.now,full:1};
+      SRV={reg:j.reg||SRV.reg,ins:j.ins,walk:j.walk,now:j.now,full:1,regAt:j.reg?Date.now():SRV.regAt};
       L("srv",SRV);L("out",OUT);L("done",DONE);lastOk=Date.now();fails=0;
       refresh();
     }
@@ -291,7 +292,7 @@ $("sf").addEventListener("submit",async e=>{e.preventDefault();
  $("sgo").disabled=true;$("sgo").textContent="Checking…";$("serr").textContent="";
  try{const j=await call({pin,full:true,ops:[]});
    if(!j.ok){$("serr").textContent=j.error=="pin"?"Wrong PIN – check with your team lead.":"Server error: "+j.error}
-   else{CFG={api,desk,pin};L("cfg",CFG);SRV={reg:j.reg,ins:j.ins,walk:j.walk,now:j.now,full:1};L("srv",SRV);lastOk=Date.now();fails=0;$("setup").classList.remove("on");refresh(true);setPill();sync()}}
+   else{CFG={api,desk,pin};L("cfg",CFG);SRV={reg:j.reg,ins:j.ins,walk:j.walk,now:j.now,full:1,regAt:Date.now()};L("srv",SRV);lastOk=Date.now();fails=0;$("setup").classList.remove("on");refresh(true);setPill();sync()}}
  catch(err){$("serr").textContent="Could not reach the server. Check the internet connection and try again."}
  $("sgo").disabled=false;$("sgo").textContent="Start"});
 if(!CFG.api||!CFG.pin||!CFG.desk)showSetup("");
