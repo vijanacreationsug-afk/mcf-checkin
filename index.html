@@ -96,6 +96,7 @@ footer{text-align:center;font-size:11.5px;color:var(--mut);padding:4px 20px 20px
 <label for="fe">Email</label><input class="f" id="fe" type="email" inputmode="email" placeholder="name@example.com">
 <label for="fa">Age group</label><select class="f" id="fa"><option value="">Choose…</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option><option>55+</option></select>
 <label for="fr">Profession / main skill</label><input class="f" id="fr" placeholder="e.g. Accountant, Teacher, Baker">
+<label for="fc">Church</label><input class="f" id="fc" placeholder="e.g. Watoto Church Jinja" autocomplete="off">
 <label for="fs">Sphere of influence <span class="rq">*</span></label><select class="f" id="fs"><option value="">Choose…</option></select>
 <div id="dup"></div>
 <div class="err" id="err"></div>
@@ -250,7 +251,7 @@ function dupCheck(){const v=norm($("fn").value.trim());if(v.length<4){$("dup").i
  $("dup").innerHTML=m.length?`<div class="warnbox">Already on the list? ${m.map(p=>`<b>${esc(p.name)}</b> (${p.n!=null?ser(p.n):"saving"})`).join(", ")} – if so, check them in instead.</div>`:""}
 $("fn").addEventListener("input",dupCheck);
 $("nf").addEventListener("submit",e=>{e.preventDefault();
- const v={name:$("fn").value.trim().replace(/\s+/g," "),phone:$("fp").value.trim(),email:$("fe").value.trim(),age:$("fa").value,prof:$("fr").value.trim(),sphere:$("fs").value};
+ const v={name:$("fn").value.trim().replace(/\s+/g," "),phone:$("fp").value.trim(),email:$("fe").value.trim(),age:$("fa").value,prof:$("fr").value.trim(),church:$("fc").value.trim().replace(/\s+/g," "),sphere:$("fs").value};
  const err=[];if(v.name.length<3)err.push("full name");if(v.phone.replace(/\D/g,"").length<9)err.push("a valid phone number");if(!v.sphere)err.push("sphere");
  if(v.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email))err.push("a valid email (or leave it empty)");
  if(err.length){$("err").textContent="Please add "+err.join(", ")+".";return}
@@ -264,7 +265,7 @@ function updOk(V){if(!lastWalk)return;const w=V.walk.find(x=>x.uid==lastWalk);co
  $("okcard").innerHTML=`<div class="ok"><div>${n?"Registered &amp; checked in":(fails?"Saved on this phone – number will appear when the connection returns":"Getting serial number…")}</div><div class="big">${n?ser(n):"…"}</div><div style="font-size:16px;font-weight:600">${esc(name)}</div><div class="sp" style="justify-content:center;margin-top:6px"><span class="dot" style="background:${s[0]}"></span>${esc(sp)} – give a&nbsp;<b>${s[2]}</b>&nbsp;tag</div></div><button class="btn alt" onclick="lastWalk=null;this.parentNode.style.display='none'">Next guest</button>`}
 function wlist(V){$("wc").textContent="("+V.walk.length+")";
  const W=V.walk.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
- $("wl").innerHTML=W.length?W.map(w=>{const s=SP[w.sphere]||["#999"];return `<li style="box-shadow:none;border:1px solid var(--line)"><div class="band" style="background:${s[0]}"></div><div class="info"><div class="nm" style="font-size:15px">${esc(w.name)}</div><div class="full">${esc(w.phone)}${w.email?" · "+esc(w.email):""}</div><div class="full">${esc(w.sphere)}${w.prof?" · "+esc(w.prof):""}${w.age?" · "+esc(w.age):""}</div><div class="full">${tm(w.at)}${w.desk?" · "+esc(w.desk):""}</div></div><div class="ser">${w.n?ser(w.n):"…"}</div>${w.n?`<button class="ck" data-del="${w.n}" aria-label="Remove ${esc(w.name)}"><span style="font-size:18px">✕</span>Remove</button>`:`<div class="ck"><span class="pend">Saving</span></div>`}</li>`}).join(""):`<div class="empty" style="padding:12px">No walk-ins yet.</div>`}
+ $("wl").innerHTML=W.length?W.map(w=>{const s=SP[w.sphere]||["#999"];return `<li style="box-shadow:none;border:1px solid var(--line)"><div class="band" style="background:${s[0]}"></div><div class="info"><div class="nm" style="font-size:15px">${esc(w.name)}</div><div class="full">${esc(w.phone)}${w.email?" · "+esc(w.email):""}</div><div class="full">${esc(w.sphere)}${w.prof?" · "+esc(w.prof):""}${w.age?" · "+esc(w.age):""}</div>${w.church?`<div class="full">⛪ ${esc(w.church)}</div>`:""}<div class="full">${tm(w.at)}${w.desk?" · "+esc(w.desk):""}</div></div><div class="ser">${w.n?ser(w.n):"…"}</div>${w.n?`<button class="ck" data-del="${w.n}" aria-label="Remove ${esc(w.name)}"><span style="font-size:18px">✕</span>Remove</button>`:`<div class="ck"><span class="pend">Saving</span></div>`}</li>`}).join(""):`<div class="empty" style="padding:12px">No walk-ins yet.</div>`}
 $("wl").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;const n=+b.dataset.del,w=view().walk.find(x=>x.n==n);
  if(!confirm(`Remove ${w?w.name:""} (${ser(n)}) for all desks? This cannot be undone.`))return;queue({t:"del",n})});
 
@@ -277,10 +278,10 @@ function dl(name,rows){const b=new Blob([csv(rows)],{type:"text/csv;charset=utf-
 document.querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>{const V=view(),d=new Date().toISOString().slice(0,10),k=b.dataset.dl;
  if(k=="att"){const r=[["Serial","Name","Sphere","Type","Phone","Email","Checked in at","Desk"]];
   V.ppl.filter(p=>p.n!=null&&V.ins.has(p.n)).sort((a,b)=>String(V.ins.get(a.n).at).localeCompare(String(V.ins.get(b.n).at))).forEach(p=>{const c=V.ins.get(p.n);r.push([ser(p.n),p.walk?p.name:(p.full||p.name),p.sphere,p.walk?"Walk-in":"Registered",p.w?p.w.phone:"",p.w?p.w.email:"",fmt(c.at),c.desk||""])});dl("MCF_Attendance_"+d+".csv",r)}
- if(k=="new"){const r=[["Serial","Full name","WhatsApp phone","Email","Age group","Profession / skill","Sphere","Tag colour","Registered at","Desk"]];
-  V.walk.forEach(w=>r.push([w.n?ser(w.n):"(not yet sent)",w.name,w.phone,w.email,w.age,w.prof,w.sphere,(SP[w.sphere]||[])[2],fmt(w.at),w.desk||CFG.desk]));dl("MCF_New_Registrations_"+d+".csv",r)}
- if(k=="all"){const r=[["Serial","Name on tag","Full name","Sphere","Tag colour","Type","Status","Checked in at","Desk","Phone","Email","Age group","Profession"]];
-  V.ppl.slice().sort((a,b)=>(a.n||1e9)-(b.n||1e9)).forEach(p=>{const c=p.n!=null&&V.ins.get(p.n);r.push([p.n?ser(p.n):"",p.name,p.walk?p.name:p.full,p.sphere,(SP[p.sphere]||[])[2],p.walk?"Walk-in":"Registered",c?"Attended":"Not yet",c?fmt(c.at):"",c?c.desk:"",p.w?p.w.phone:"",p.w?p.w.email:"",p.w?p.w.age:"",p.w?p.w.prof:""])});dl("MCF_All_Records_"+d+".csv",r)}});
+ if(k=="new"){const r=[["Serial","Full name","WhatsApp phone","Email","Age group","Profession / skill","Church","Sphere","Tag colour","Registered at","Desk"]];
+  V.walk.forEach(w=>r.push([w.n?ser(w.n):"(not yet sent)",w.name,w.phone,w.email,w.age,w.prof,w.church||"",w.sphere,(SP[w.sphere]||[])[2],fmt(w.at),w.desk||CFG.desk]));dl("MCF_New_Registrations_"+d+".csv",r)}
+ if(k=="all"){const r=[["Serial","Name on tag","Full name","Sphere","Tag colour","Type","Status","Checked in at","Desk","Phone","Email","Age group","Profession","Church"]];
+  V.ppl.slice().sort((a,b)=>(a.n||1e9)-(b.n||1e9)).forEach(p=>{const c=p.n!=null&&V.ins.get(p.n);r.push([p.n?ser(p.n):"",p.name,p.walk?p.name:p.full,p.sphere,(SP[p.sphere]||[])[2],p.walk?"Walk-in":"Registered",c?"Attended":"Not yet",c?fmt(c.at):"",c?c.desk:"",p.w?p.w.phone:"",p.w?p.w.email:"",p.w?p.w.age:"",p.w?p.w.prof:"",p.w?(p.w.church||""):""])});dl("MCF_All_Records_"+d+".csv",r)}});
 $("sync").onclick=()=>{fails=0;sync();toast("Syncing…")};
 
 /* ---------- setup ---------- */
